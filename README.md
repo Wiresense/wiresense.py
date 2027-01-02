@@ -59,6 +59,8 @@ await sensor_1.execute()
 Please note that Wiresense is an asynchronous library and requires execution within an asyncio event loop. Make sure to run the main function using asyncio.run() or within an existing asyncio application.
 
 
+Open the address of your device in a browser, for example `http://192.168.1.20:8080`. The browser loads the frontend and connects to your sensors. It has to be in the same network as the device and needs internet access, the device does not.
+
 ## 📜License
 
 [MIT](https://choosealicense.com/licenses/mit/)

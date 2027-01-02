@@ -17,6 +17,16 @@ PATH = str(pathlib.Path("").absolute()).replace("\\", "/")
 
 log = logging.getLogger(__name__)
 
+# A tiny page for browsers that open the address of the device. The browser loads the frontend from GitHub Pages, the
+# device itself needs no internet access. Because the page comes from the device over HTTP, the browser does not block
+# the unencrypted WebSocket connection as it does on the HTTPS page.
+START_PAGE = (
+    "<!doctype html><meta charset=utf-8><title>Wiresense</title><body>Loading the Wiresense frontend...<script>"
+    "const u='https://wiresense.github.io/frontend/';fetch(u).then(r=>r.ok?r.text():Promise.reject()).then(t=>{"
+    "document.open();document.write(t.replaceAll('/frontend/',u));document.close()}).catch(()=>{"
+    "document.body.textContent='Could not load the Wiresense frontend. This browser needs internet access, the device does not.'})</script>"
+)
+
 # Store active WebSocket connections
 active_connections = set()
 
@@ -143,6 +153,19 @@ async def _handle_http_request(request):
         raise web.HTTPNotFound()
 
 
+async def _handle_root(request):
+    """
+    Accepts WebSocket connections and sends the start page to browsers that open the address of the device.
+
+    :param request: The incoming request object.
+    :return: The WebSocket response object or the start page.
+    """
+
+    if web.WebSocketResponse().can_prepare(request):
+        return await _websocket_handler(request)
+    return web.Response(text=START_PAGE, content_type="text/html")
+
+
 async def _websocket_handler(request):
     """
     Handles an incoming WebSocket connection.
@@ -230,7 +253,7 @@ async def _run_async_server(*, host: str = "0.0.0.0", port: int = 8080):
     """
 
     app = web.Application()
-    app.router.add_get('/', _websocket_handler)
+    app.router.add_get('/', _handle_root)
     app.router.add_get('/{path:.*}', _handle_http_request)
 
     runner = web.AppRunner(app)
